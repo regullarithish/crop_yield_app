@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crop Yield Predictor</title>
+<style>
+:root{--bg:#f4f7f1;--card:#fff;--ink:#1d2b20;--muted:#5d6b60;--green:#2f7d3b;--green2:#1f5c2a;--line:#dfe6dc;--accent:#e9f3e6;--warn:#fff6dd}
+@media (prefers-color-scheme:dark){:root{--bg:#121a14;--card:#1b261e;--ink:#e8f0e9;--muted:#9fb0a3;--green:#59b36a;--green2:#3d9150;--line:#2c3b30;--accent:#22332a;--warn:#3a3419}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{background:linear-gradient(135deg,#1f5c2a,#3e9a4d);color:#fff;padding:36px 20px 56px;text-align:center}
+header h1{margin:0 0 6px;font-size:clamp(1.6rem,4vw,2.3rem)}
+header p{margin:0;opacity:.9}
+main{max-width:980px;margin:-32px auto 40px;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:18px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+h2{margin:0 0 14px;font-size:1.15rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+label{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font-size:1rem}
+input:focus,select:focus{outline:2px solid var(--green);border-color:transparent}
+small{color:var(--muted);font-size:.74rem}
+button{margin-top:18px;width:100%;padding:13px;border:0;border-radius:10px;background:var(--green);color:#fff;font-size:1.05rem;font-weight:600;cursor:pointer}
+button:hover{background:var(--green2)} button:disabled{opacity:.6;cursor:wait}
+#result{display:none}
+.big{background:var(--accent);border-radius:12px;padding:20px;text-align:center;margin-bottom:16px}
+.big .v{font-size:2.3rem;font-weight:800;color:var(--green)}
+.big .l{color:var(--muted);font-size:.9rem}
+.preds{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.p{border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+.p.best{border:2px solid var(--green);background:var(--accent)}
+.p b{display:block;font-size:1.25rem}
+.tag{font-size:.68rem;background:var(--green);color:#fff;border-radius:20px;padding:1px 8px;margin-left:4px}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+.tw{overflow-x:auto}
+.note{background:var(--warn);border-radius:10px;padding:10px 14px;font-size:.85rem;margin-top:12px}
+#err{display:none;color:#b3261e;margin-top:12px;font-weight:600}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px}
+.charts figure{margin:0;min-width:0}
+.charts img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px}
+.charts figcaption{margin-top:8px;color:var(--muted);font-size:.85rem;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌾 Crop Yield Predictor</h1>
+  <p>Enter soil, weather and crop details to estimate yield using four machine-learning models</p>
+</header>
+<main>
+  <div class="card">
+    <h2>Crop &amp; soil details</h2>
+    <div class="grid">
+      <div><label>State</label><select id="State"></select></div>
+      <div><label>District</label><select id="District"></select></div>
+      <div><label>Crop</label><select id="Crop"></select></div>
+      <div><label>Soil type</label><select id="Soil_Type"></select></div>
+      <div><label>Soil pH</label><input type="number" step="any" id="Soil_pH"><small class="r"></small></div>
+      <div><label>Nitrogen</label><input type="number" step="any" id="Nitrogen"><small class="r"></small></div>
+      <div><label>Phosphorus</label><input type="number" step="any" id="Phosphorus"><small class="r"></small></div>
+      <div><label>Potassium</label><input type="number" step="any" id="Potassium"><small class="r"></small></div>
+      <div><label>Rainfall (mm)</label><input type="number" step="any" id="Rainfall_mm"><small class="r"></small></div>
+      <div><label>Temperature (°C)</label><input type="number" step="any" id="Temperature_C"><small class="r"></small></div>
+      <div><label>Humidity (%)</label><input type="number" step="any" id="Humidity"><small class="r"></small></div>
+      <div><label>Area (ha)</label><input type="number" step="any" id="Area_ha"><small class="r"></small></div>
+    </div>
+    <button id="go">Predict yield</button>
+    <div id="err"></div>
+  </div>
+
+  <div class="card" id="result">
+    <h2>Prediction</h2>
+    <div class="big">
+      <div class="l">Best model: <b id="bestName"></b></div>
+      <div class="v" id="bestVal"></div>
+      <div class="l" id="total"></div>
+    </div>
+    <div class="preds" id="preds"></div>
+    <div class="note" id="typical"></div>
+  </div>
+
+  <div class="card">
+    <h2>Model performance <small>(20% hold-out test set)</small></h2>
+    <div class="tw"><table id="metrics">
+      <thead><tr><th>Algorithm</th><th>R² (log scale)</th><th>R²</th><th>MAE</th><th>RMSE</th><th>Median % error</th></tr></thead>
+      <tbody></tbody></table></div>
+    <div class="note">Models are trained on a log-transformed yield so that very high-yield crops
+    (coconut, tea, rubber) don't swamp the rest. “R² (log scale)” is used to choose the best model.</div>
+  </div>
+
+  <div class="card">
+    <h2>Soil type distribution</h2>
+    <div class="charts">
+      <figure>
+        <img src="{{ url_for('static', filename='images/soil-record-count.png') }}" alt="Bar chart showing the number of dataset records for each soil type">
+        <figcaption>Number of dataset records by soil type</figcaption>
+      </figure>
+      <figure>
+        <img src="{{ url_for('static', filename='images/soil-type-distribution.png') }}" alt="Pie chart showing the percentage distribution of soil types in the crop yield dataset">
+        <figcaption>Share of records represented by each soil type</figcaption>
+      </figure>
+    </div>
+  </div>
+</main>
+
+<script>
+const META = {{ meta | tojson }};
+const $ = id => document.getElementById(id);
+const fill = (el, items) => el.innerHTML = items.map(x => `<option>${x}</option>`).join("");
+
+fill($("State"), Object.keys(META.districts));
+fill($("Crop"), META.crops);
+fill($("Soil_Type"), META.soils);
+const setDistricts = () => fill($("District"), META.districts[$("State").value]);
+$("State").onchange = setDistricts; setDistricts();
+
+document.querySelectorAll(".grid input").forEach(inp => {
+  const [lo, hi, med] = META.ranges[inp.id];
+  inp.value = med;
+  inp.nextElementSibling.textContent = `typical range ${lo.toFixed(1)} – ${hi.toFixed(1)}`;
+});
+
+const fmt = n => n.toLocaleString(undefined, {maximumFractionDigits: 2});
+
+META.metrics.forEach(m => {
+  const best = m.name === META.best;
+  $("metrics").tBodies[0].insertAdjacentHTML("beforeend",
+    `<tr><td>${m.name}${best ? '<span class="tag">best</span>' : ''}</td><td>${m.r2_log}</td><td>${m.r2}</td><td>${fmt(m.mae)}</td><td>${fmt(m.rmse)}</td><td>${m.median_pct_err}%</td></tr>`);
+});
+
+$("go").onclick = async () => {
+  const body = {};
+  ["State","District","Crop","Soil_Type"].forEach(k => body[k] = $(k).value);
+  document.querySelectorAll(".grid input").forEach(i => body[i.id] = i.value);
+  $("err").style.display = "none"; $("go").disabled = true; $("go").textContent = "Predicting…";
+  try {
+    const r = await fetch("/predict", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Something went wrong");
+    $("bestName").textContent = d.best;
+    $("bestVal").textContent = `${fmt(d.best_yield)} ${d.unit}`;
+    $("total").textContent = `≈ ${fmt(d.total)} ${d.total_unit} over ${body.Area_ha} ha`;
+    $("preds").innerHTML = Object.entries(d.predictions).map(([n,v]) =>
+      `<div class="p ${n===d.best?'best':''}">${n}${n===d.best?'<span class="tag">best</span>':''}<b>${fmt(v)}</b><small>${d.unit}</small></div>`).join("");
+    $("typical").textContent = `Typical (median) ${body.Crop} yield in the dataset: ${fmt(d.typical)} ${d.unit}.` +
+      (META.units[body.Crop] ? " Note: this crop's values in the dataset are far larger than tonnes/ha, so the unit shown is an assumption." : "");
+    $("result").style.display = "block";
+    $("result").scrollIntoView({behavior:"smooth"});
+  } catch (e) { $("err").textContent = e.message; $("err").style.display = "block"; }
+  $("go").disabled = false; $("go").textContent = "Predict yield";
+};
+</script>
+</body>
+</html>
