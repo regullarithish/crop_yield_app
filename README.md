@@ -50,6 +50,15 @@ Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser. The first
 start trains the models and may take longer; later starts use the cache when it
 is newer than the dataset.
 
+## Deploy to Vercel
+
+Import the GitHub repository into Vercel and deploy it with the Flask framework
+detected from `requirements.txt`. The project sets a 300-second function
+duration so the first request has time to train the models. On Vercel, the
+generated model cache is stored in the function's temporary directory because
+the deployed project files are read-only. A new serverless instance may need to
+train the models again.
+
 ## Prediction API
 
 The website sends a JSON `POST` request to `/predict`. Include all input

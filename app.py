@@ -4,6 +4,7 @@ Run:  pip install -r requirements.txt
       python app.py        ->  open http://127.0.0.1:5000
 """
 import os
+import tempfile
 import joblib
 import numpy as np
 import pandas as pd
@@ -22,7 +23,8 @@ from sklearn.svm import SVR
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(BASE, "data", "indian_crop_yield_soil_rainfall_dataset.csv")
-CACHE = os.path.join(BASE, "model_cache.joblib")
+CACHE_DIR = tempfile.gettempdir() if os.environ.get("VERCEL") == "1" else BASE
+CACHE = os.path.join(CACHE_DIR, "model_cache.joblib")
 TARGET = "Yield_tonnes_per_ha"
 
 # In the dataset these crops have yields in the thousands, so they are clearly
