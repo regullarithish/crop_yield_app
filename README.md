@@ -53,11 +53,11 @@ is newer than the dataset.
 ## Deploy to Vercel
 
 Import the GitHub repository into Vercel and deploy it with the Flask framework
-detected from `requirements.txt`. The project sets a 300-second function
-duration so the first request has time to train the models. On Vercel, the
-generated model cache is stored in the function's temporary directory because
-the deployed project files are read-only. A new serverless instance may need to
-train the models again.
+detected from `requirements.txt`. During the Vercel build, the project trains
+the models and packages a compressed cache with the function. Requests load
+that cache instead of training models during startup. The function also
+includes the dataset, templates, and chart images it needs at runtime, and its
+maximum duration is set to 300 seconds.
 
 ## Prediction API
 

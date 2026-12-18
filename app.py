@@ -23,8 +23,9 @@ from sklearn.svm import SVR
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(BASE, "data", "indian_crop_yield_soil_rainfall_dataset.csv")
-CACHE_DIR = tempfile.gettempdir() if os.environ.get("VERCEL") == "1" else BASE
-CACHE = os.path.join(CACHE_DIR, "model_cache.joblib")
+IS_VERCEL = os.environ.get("VERCEL") == "1"
+CACHE = os.path.join(BASE, "model_cache.joblib")
+RUNTIME_CACHE = os.path.join(tempfile.gettempdir(), "crop_yield_model_cache.joblib")
 TARGET = "Yield_tonnes_per_ha"
 
 # In the dataset these crops have yields in the thousands, so they are clearly
@@ -95,12 +96,16 @@ def build():
     }
 
 
-if os.path.exists(CACHE) and os.path.getmtime(CACHE) > os.path.getmtime(CSV):
+if IS_VERCEL and os.environ.get("MODEL_CACHE_BUILD") != "1" and os.path.exists(CACHE):
     STATE = joblib.load(CACHE)
+elif not IS_VERCEL and os.path.exists(CACHE) and os.path.getmtime(CACHE) > os.path.getmtime(CSV):
+    STATE = joblib.load(CACHE)
+elif IS_VERCEL and os.path.exists(RUNTIME_CACHE) and os.path.getmtime(RUNTIME_CACHE) > os.path.getmtime(CSV):
+    STATE = joblib.load(RUNTIME_CACHE)
 else:
     print("Training models (first run only)...")
     STATE = build()
-    joblib.dump(STATE, CACHE)
+    joblib.dump(STATE, RUNTIME_CACHE if IS_VERCEL else CACHE)
 
 app = Flask(__name__)
 
